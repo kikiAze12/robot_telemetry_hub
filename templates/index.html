@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Fleet Mission Control Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#070a13',
+                            panel: 'rgba(17, 24, 39, 0.7)',
+                            border: 'rgba(255, 255, 255, 0.08)',
+                            primary: '#3b82f6',
+                            success: '#10b981',
+                            warning: '#f59e0b',
+                            danger: '#ef4444',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at 50% 50%, #0f172a 0%, #020617 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .glow-yellow {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        /* Custom scrollbar for console */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        /* Grid overlay background effect */
+        .grid-bg {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans grid-bg relative overflow-x-hidden">
+    <!-- Main Wrapper -->
+    <div class="container mx-auto px-4 py-8 max-w-7xl relative z-10">
+        
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row items-center justify-between mb-8 pb-6 border-b border-slate-800 gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span class="inline-block w-3 h-3 rounded-full bg-blue-500 glow-blue animate-pulse"></span>
+                    <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">
+                        ROBOSYNC MISSION CONTROL
+                    </h1>
+                </div>
+                <p class="text-sm text-slate-400 mt-1">Autonomous Fleet Real-Time Telemetry Pipeline</p>
+            </div>
+            
+            <!-- Connection Status -->
+            <div class="flex items-center gap-4 bg-slate-900/60 border border-slate-800 rounded-full px-5 py-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">Server status:</span>
+                    <span id="server-status" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-danger/20 text-brand-danger border border-brand-danger/30 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-brand-danger inline-block animate-ping"></span>
+                        DISCONNECTED
+                    </span>
+                </div>
+                <div class="h-4 w-px bg-slate-800"></div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">Telemetry Stream:</span>
+                    <span id="stream-rate" class="text-xs font-mono font-bold text-blue-400">0 Hz</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <!-- CARD 1: Core System & Battery Health -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold tracking-wide text-slate-300">CORE STATUS & BATTERY</h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+
+                    <!-- Robot State Badge -->
+                    <div class="mb-6">
+                        <label class="text-xs text-slate-400 block mb-2 uppercase tracking-wider font-semibold">Robot Operational State</label>
+                        <div id="robot-status" class="text-center font-bold py-3 rounded-xl bg-slate-800/40 border border-slate-700/50 text-slate-400 text-lg">
+                            UNKNOWN
+                        </div>
+                    </div>
+
+                    <!-- Battery Gauge -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Battery Charge</span>
+                            <span id="battery-value" class="text-sm font-bold font-mono text-emerald-400">--%</span>
+                        </div>
+                        <div class="w-full bg-slate-950/60 border border-slate-800/80 rounded-full h-5 p-0.5 overflow-hidden">
+                            <div id="battery-bar" class="h-full rounded-full transition-all duration-300 bg-emerald-500 glow-green" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between items-center mt-2 text-[10px] text-slate-500 font-mono">
+                            <span>0% CRITICAL</span>
+                            <span id="battery-volts">Volts: --V</span>
+                            <span>100% NOMINAL</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Errors Warning Section -->
+                <div>
+                    <label class="text-xs text-slate-400 block mb-2 uppercase tracking-wider font-semibold">Active Warnings / Errors</label>
+                    <div id="error-list" class="min-h-[80px] flex flex-col gap-2 justify-center items-center bg-slate-950/45 border border-slate-900 rounded-xl p-3 text-xs text-slate-500">
+                        No active structural errors.
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: Differential Drive Kinematics -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold tracking-wide text-slate-300">KINEMATICS & TRACKING</h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+
+                    <!-- Motor Left/Right Velocities -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <!-- Left Motor -->
+                        <div class="bg-slate-950/30 border border-slate-800/40 rounded-xl p-3.5">
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Left Motor Vel</span>
+                            <span id="vel-left-text" class="text-xl font-bold font-mono text-blue-400">0.00 <span class="text-xs">m/s</span></span>
+                            <div class="w-full bg-slate-950/60 rounded-full h-2 mt-2.5 overflow-hidden">
+                                <div id="vel-left-bar" class="h-full bg-blue-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right Motor -->
+                        <div class="bg-slate-950/30 border border-slate-800/40 rounded-xl p-3.5">
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Right Motor Vel</span>
+                            <span id="vel-right-text" class="text-xl font-bold font-mono text-purple-400">0.00 <span class="text-xs">m/s</span></span>
+                            <div class="w-full bg-slate-950/60 rounded-full h-2 mt-2.5 overflow-hidden">
+                                <div id="vel-right-bar" class="h-full bg-purple-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- X, Y, Theta Coordinates -->
+                    <div class="mb-6">
+                        <label class="text-xs text-slate-400 block mb-2 uppercase tracking-wider font-semibold">Odometry Coordinates</label>
+                        <div class="grid grid-cols-3 gap-2 text-center font-mono bg-slate-900/40 border border-slate-800/60 rounded-xl p-3">
+                            <div>
+                                <span class="text-[10px] text-slate-500 uppercase block">X-Pos</span>
+                                <span id="pos-x" class="text-sm font-semibold text-slate-200">0.000</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500 uppercase block">Y-Pos</span>
+                                <span id="pos-y" class="text-sm font-semibold text-slate-200">0.000</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500 uppercase block">Heading</span>
+                                <span id="pos-theta" class="text-sm font-semibold text-slate-200">0.000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Path Tracking Coordinate Error -->
+                <div class="bg-slate-950/35 border border-slate-900 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-400 uppercase tracking-wider block">Path Tracking Deviation</span>
+                        <span id="coord-error-val" class="text-2xl font-bold font-mono text-emerald-400 mt-1 block">0.0000 <span class="text-xs text-slate-500">m</span></span>
+                    </div>
+                    <div class="w-12 h-12 rounded-full border border-slate-800 bg-slate-900 flex items-center justify-center">
+                        <span id="coord-error-badge" class="w-3.5 h-3.5 rounded-full bg-emerald-500 glow-green animate-pulse"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 3: ML Perception & Autonomous System -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold tracking-wide text-slate-300">PERCEPTION & CONFIDENCE</h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                    </div>
+
+                    <!-- Model Confidence Bar -->
+                    <div class="mb-6 text-center">
+                        <label class="text-xs text-slate-400 block mb-3 uppercase tracking-wider font-semibold">Model Confidence Index</label>
+                        <div class="relative inline-flex items-center justify-center p-6 bg-slate-900/30 rounded-2xl border border-slate-800/40 w-full">
+                            <div>
+                                <span id="confidence-percent" class="text-4xl font-extrabold font-mono text-blue-400">0.0%</span>
+                                <span class="text-xs text-slate-500 block mt-1 uppercase tracking-widest font-semibold">Decisions Reliable</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Model Quality Gauge Bar -->
+                    <div class="mb-4">
+                        <div class="w-full bg-slate-950/60 border border-slate-800 rounded-full h-3.5 p-0.5 overflow-hidden">
+                            <div id="confidence-bar" class="h-full rounded-full transition-all duration-300 bg-blue-500 glow-blue" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mission Diagnostics Info -->
+                <div class="text-xs text-slate-400 bg-slate-950/20 border border-slate-800/60 rounded-xl p-3.5 space-y-2">
+                    <div class="flex justify-between">
+                        <span>Autonomous Level</span>
+                        <span class="font-semibold text-slate-200">SAE Level 4 Mock</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Control Loop Rate</span>
+                        <span class="font-semibold text-slate-200">10 Hz (100ms)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Localization Pipeline</span>
+                        <span class="font-semibold text-slate-200">EKF Sensor Fusion</span>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Wide Card: Live Command Console & Log Stream -->
+        <div class="mt-8">
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <!-- Console Header -->
+                <div class="flex items-center justify-between px-6 py-4 bg-slate-950/50 border-b border-slate-800/80">
+                    <div class="flex items-center gap-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <h2 class="text-sm font-semibold tracking-wider text-slate-300 uppercase">Live Pipeline Data Stream</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button id="clear-console" class="text-xs px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700/80 text-slate-300 font-semibold border border-slate-700 transition-colors">
+                            Clear Log
+                        </button>
+                        <button id="toggle-scroll" class="text-xs px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-slate-100 font-semibold border border-blue-500 transition-colors">
+                            Auto Scroll: ON
+                        </button>
+                    </div>
+                </div>
+                <!-- Console Viewport -->
+                <div id="console-stream" class="p-6 h-72 bg-slate-950/90 font-mono text-xs overflow-y-auto space-y-2 relative">
+                    <!-- Overlay Grid Scanlines -->
+                    <div class="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,24,38,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.02),rgba(0,255,0,0.01),rgba(0,0,255,0.02))] bg-[size:100%_4px,3px_100%] opacity-40"></div>
+                    
+                    <!-- Log lines will insert here dynamically -->
+                    <div class="text-slate-500">[SYSTEM] Awaiting incoming WebSocket connection from FastAPI server...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-xs text-slate-600">
+            <p>Robotic Fleet Middleware Engine &bull; Developed with FastAPI, WebSockets &amp; TailwindCSS</p>
+        </footer>
+
+    </div>
+
+    <!-- Telemetry Client Script -->
+    <script>
+        // DOM Elements
+        const serverStatusBadge = document.getElementById('server-status');
+        const streamRateBadge = document.getElementById('stream-rate');
+        const robotStatusBadge = document.getElementById('robot-status');
+        const batteryValText = document.getElementById('battery-value');
+        const batteryVoltsText = document.getElementById('battery-volts');
+        const batteryBar = document.getElementById('battery-bar');
+        const errorListContainer = document.getElementById('error-list');
+        const velLeftText = document.getElementById('vel-left-text');
+        const velLeftBar = document.getElementById('vel-left-bar');
+        const velRightText = document.getElementById('vel-right-text');
+        const velRightBar = document.getElementById('vel-right-bar');
+        const posXText = document.getElementById('pos-x');
+        const posYText = document.getElementById('pos-y');
+        const posThetaText = document.getElementById('pos-theta');
+        const coordErrorValText = document.getElementById('coord-error-val');
+        const coordErrorBadge = document.getElementById('coord-error-badge');
+        const confidencePercentText = document.getElementById('confidence-percent');
+        const confidenceBar = document.getElementById('confidence-bar');
+        const consoleStream = document.getElementById('console-stream');
+        const clearConsoleBtn = document.getElementById('clear-console');
+        const toggleScrollBtn = document.getElementById('toggle-scroll');
+
+        // State variables
+        let autoScroll = true;
+        let packetCount = 0;
+        let lastHzCalcTime = Date.now();
+        let currentHz = 0;
+        let socket = null;
+
+        // Log Console Helper
+        function logToConsole(message, type = 'system') {
+            const line = document.createElement('div');
+            const timeStr = new Date().toISOString().split('T')[1].slice(0, -1);
+            
+            let colorClass = 'text-slate-400';
+            if (type === 'error') colorClass = 'text-brand-danger font-semibold';
+            if (type === 'warning') colorClass = 'text-brand-warning';
+            if (type === 'success') colorClass = 'text-brand-success';
+            if (type === 'telemetry') colorClass = 'text-indigo-300';
+
+            line.className = `flex gap-2 ${colorClass}`;
+            line.innerHTML = `<span class="text-slate-600">[${timeStr}]</span> <span>${message}</span>`;
+            consoleStream.appendChild(line);
+
+            if (autoScroll) {
+                consoleStream.scrollTop = consoleStream.scrollHeight;
+            }
+
+            // Cap the console lines
+            while (consoleStream.childElementCount > 100) {
+                consoleStream.removeChild(consoleStream.firstChild);
+            }
+        }
+
+        // Toggle Console Scroll
+        toggleScrollBtn.addEventListener('click', () => {
+            autoScroll = !autoScroll;
+            toggleScrollBtn.textContent = `Auto Scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+            toggleScrollBtn.className = `text-xs px-3 py-1.5 rounded ${autoScroll ? 'bg-blue-600 hover:bg-blue-500' : 'bg-slate-800 hover:bg-slate-700/80'} text-slate-100 font-semibold border ${autoScroll ? 'border-blue-500' : 'border-slate-700'} transition-colors`;
+        });
+
+        // Clear Console
+        clearConsoleBtn.addEventListener('click', () => {
+            consoleStream.innerHTML = '';
+            logToConsole('Console log cleared by operator.', 'system');
+        });
+
+        // Hz frequency tracking
+        setInterval(() => {
+            const now = Date.now();
+            const elapsed = (now - lastHzCalcTime) / 1000;
+            currentHz = Math.round(packetCount / elapsed);
+            streamRateBadge.textContent = `${currentHz} Hz`;
+            packetCount = 0;
+            lastHzCalcTime = now;
+        }, 1000);
+
+        // Connect to WebSocket Server
+        function connect() {
+            const loc = window.location;
+            const wsUri = (loc.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + loc.host + '/ws/client';
+            
+            logToConsole(`Opening channel to host: ${wsUri}...`, 'system');
+            socket = new WebSocket(wsUri);
+
+            socket.onopen = function() {
+                serverStatusBadge.textContent = 'CONNECTED';
+                serverStatusBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-success/20 text-brand-success border border-brand-success/30 flex items-center gap-1.5 glow-green';
+                serverStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-brand-success inline-block"></span> CONNECTED';
+                logToConsole('Connected to telemetry server. Awaiting robot broadcast...', 'success');
+            };
+
+            socket.onmessage = function(event) {
+                packetCount++;
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    // Log raw payload
+                    logToConsole(`TELEMETRY: ${JSON.stringify(data)}`, 'telemetry');
+                    
+                    // Update Robot Operational Status
+                    robotStatusBadge.textContent = data.status;
+                    if (data.status === 'OPERATIONAL') {
+                        robotStatusBadge.className = 'text-center font-bold py-3 rounded-xl bg-brand-success/15 border border-brand-success/30 text-brand-success text-lg glow-green';
+                    } else if (data.status === 'WARNING') {
+                        robotStatusBadge.className = 'text-center font-bold py-3 rounded-xl bg-brand-warning/15 border border-brand-warning/30 text-brand-warning text-lg glow-yellow';
+                    } else {
+                        robotStatusBadge.className = 'text-center font-bold py-3 rounded-xl bg-brand-danger/15 border border-brand-danger/30 text-brand-danger text-lg glow-red';
+                    }
+
+                    // Update Battery Health
+                    const bat = data.battery;
+                    batteryValText.textContent = `${bat}%`;
+                    batteryBar.style.width = `${bat}%`;
+                    // Simulated voltage calculation (e.g. standard 12V scale)
+                    const voltage = (bat * 0.045 + 10.5).toFixed(2);
+                    batteryVoltsText.textContent = `Volts: ${voltage}V`;
+
+                    if (bat > 50) {
+                        batteryBar.className = 'h-full rounded-full transition-all duration-300 bg-emerald-500 glow-green';
+                        batteryValText.className = 'text-sm font-bold font-mono text-emerald-400';
+                    } else if (bat > 20) {
+                        batteryBar.className = 'h-full rounded-full transition-all duration-300 bg-amber-500 glow-yellow';
+                        batteryValText.className = 'text-sm font-bold font-mono text-amber-400';
+                    } else {
+                        batteryBar.className = 'h-full rounded-full transition-all duration-300 bg-red-600 glow-red animate-pulse';
+                        batteryValText.className = 'text-sm font-bold font-mono text-red-500';
+                    }
+
+                    // Update Motor Velocities (max speed in simulation is roughly 2.0 m/s)
+                    const leftVel = data.velocities.left;
+                    const rightVel = data.velocities.right;
+                    velLeftText.innerHTML = `${leftVel.toFixed(2)} <span class="text-xs">m/s</span>`;
+                    velRightText.innerHTML = `${rightVel.toFixed(2)} <span class="text-xs">m/s</span>`;
+                    
+                    const leftPct = Math.min(100, Math.max(0, (Math.abs(leftVel) / 2.0) * 100));
+                    const rightPct = Math.min(100, Math.max(0, (Math.abs(rightVel) / 2.0) * 100));
+                    velLeftBar.style.width = `${leftPct}%`;
+                    velRightBar.style.width = `${rightPct}%`;
+
+                    // Update Coordinates
+                    posXText.textContent = data.position.x.toFixed(3);
+                    posYText.textContent = data.position.y.toFixed(3);
+                    posThetaText.textContent = data.position.theta.toFixed(3);
+
+                    // Update Coordinate Error
+                    const coordErr = data.coordinate_error;
+                    coordErrorValText.innerHTML = `${coordErr.toFixed(4)} <span class="text-xs text-slate-500">m</span>`;
+                    if (coordErr < 0.2) {
+                        coordErrorBadge.className = 'w-3.5 h-3.5 rounded-full bg-emerald-500 glow-green';
+                        coordErrorValText.className = 'text-2xl font-bold font-mono text-emerald-400 mt-1 block';
+                    } else if (coordErr < 0.6) {
+                        coordErrorBadge.className = 'w-3.5 h-3.5 rounded-full bg-amber-500 glow-yellow animate-pulse';
+                        coordErrorValText.className = 'text-2xl font-bold font-mono text-amber-400 mt-1 block';
+                    } else {
+                        coordErrorBadge.className = 'w-3.5 h-3.5 rounded-full bg-red-600 glow-red animate-ping';
+                        coordErrorValText.className = 'text-2xl font-bold font-mono text-red-500 mt-1 block';
+                    }
+
+                    // Update Model Confidence
+                    const conf = (data.model_confidence * 100).toFixed(1);
+                    confidencePercentText.textContent = `${conf}%`;
+                    confidenceBar.style.width = `${conf}%`;
+
+                    if (conf > 85) {
+                        confidenceBar.className = 'h-full rounded-full transition-all duration-300 bg-blue-500 glow-blue';
+                        confidencePercentText.className = 'text-4xl font-extrabold font-mono text-blue-400';
+                    } else if (conf > 70) {
+                        confidenceBar.className = 'h-full rounded-full transition-all duration-300 bg-yellow-500 glow-yellow';
+                        confidencePercentText.className = 'text-4xl font-extrabold font-mono text-yellow-400';
+                    } else {
+                        confidenceBar.className = 'h-full rounded-full transition-all duration-300 bg-red-500 glow-red';
+                        confidencePercentText.className = 'text-4xl font-extrabold font-mono text-red-500';
+                    }
+
+                    // Update Active Warnings / Errors List
+                    if (data.errors && data.errors.length > 0) {
+                        errorListContainer.innerHTML = '';
+                        data.errors.forEach(err => {
+                            const errBadge = document.createElement('div');
+                            let badgeStyle = 'bg-brand-warning/10 border border-brand-warning/30 text-brand-warning';
+                            if (err.includes('COLLISION') || err.includes('CRITICAL') || err.includes('RECHARGE')) {
+                                badgeStyle = 'bg-brand-danger/10 border border-brand-danger/30 text-brand-danger font-semibold animate-pulse';
+                            }
+                            errBadge.className = `w-full text-center py-2 px-3 rounded-lg text-xs tracking-wide font-mono ${badgeStyle}`;
+                            errBadge.textContent = err;
+                            errorListContainer.appendChild(errBadge);
+                        });
+                    } else {
+                        errorListContainer.innerHTML = '<span class="text-slate-500 font-medium">No active structural errors.</span>';
+                    }
+
+                } catch (e) {
+                    logToConsole(`Failed parsing JSON packet: ${e.message}`, 'error');
+                }
+            };
+
+            socket.onclose = function() {
+                serverStatusBadge.textContent = 'DISCONNECTED';
+                serverStatusBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-danger/20 text-brand-danger border border-brand-danger/30 flex items-center gap-1.5';
+                serverStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-brand-danger inline-block animate-ping"></span> DISCONNECTED';
+                
+                logToConsole('Connection closed. Retrying link in 3 seconds...', 'error');
+                setTimeout(connect, 3000);
+            };
+
+            socket.onerror = function(err) {
+                logToConsole(`Socket encountered link error: ${err.message || 'unknown'}`, 'error');
+                socket.close();
+            };
+        }
+
+        // Initialize connection
+        connect();
+    </script>
+</body>
+</html>
